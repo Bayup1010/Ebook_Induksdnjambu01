@@ -12,6 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- SheetJS untuk Import & Export Excel -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style id="dynamic-print-page"></style>
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
@@ -44,36 +45,84 @@
         /* Pengaturan Cetak Bersih Tanpa Header/Footer Bawaan Browser */
         @media print {
             @page {
-                size: A4 portrait;
+                size: 210mm 297mm;
                 margin: 0;
             }
-            body {
+            html, body {
                 background: #ffffff !important;
                 margin: 0 !important;
                 padding: 0 !important;
+                height: auto !important;
+                overflow: visible !important;
             }
             .no-print {
                 display: none !important;
             }
+            #app-shell, main, #tab-print, #print-scroll-wrap {
+                display: block !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: none !important;
+                overflow: visible !important;
+            }
             #print-area {
                 display: block !important;
                 width: 100% !important;
-                padding: 14mm 16mm !important;
+                box-sizing: border-box !important;
+                padding: 15mm 18mm 22mm 18mm !important;
                 box-shadow: none !important;
                 border: none !important;
                 border-radius: 0 !important;
                 background: #ffffff !important;
                 color: #000000 !important;
+                font-family: "Times New Roman", Times, serif !important;
+                line-height: 1.45 !important;
             }
             #print-area table {
                 width: 100%;
                 border-collapse: collapse;
             }
-            #print-area th, #print-area td {
-                border: 1px solid #334155 !important;
-                padding: 6px 8px;
-                font-size: 11px;
+            #print-area thead {
+                display: table-header-group;
             }
+            #print-area tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            #print-area th, #print-area td {
+                border: 1px solid #000000 !important;
+                padding: 5px 8px;
+                font-size: 11px;
+                line-height: 1.35;
+            }
+            .print-sign-block {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+        /* Pratinjau Kedinasan di Layar */
+        #print-area {
+            font-family: "Times New Roman", Times, serif;
+            line-height: 1.45;
+            margin: 0 auto;
+        }
+        .kop-surat-dinas {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            padding-bottom: 10px;
+            margin-bottom: 18px;
+            border-bottom: 3px double #000000;
+        }
+        .kop-surat-logo {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-55%);
+            width: 64px;
+            height: 64px;
+            object-fit: contain;
         }
     </style>
 </head>
@@ -445,13 +494,27 @@
 
             <!-- PANEL 5: PUSAT CETAK -->
             <section id="tab-print" class="tab-panel space-y-5">
-                <div class="no-print glass-card p-5 rounded-3xl border border-white shadow-sm ring-1 ring-slate-200/60 flex flex-col md:flex-row gap-3 md:items-end justify-between">
+                <div class="no-print glass-card p-5 rounded-3xl border border-white shadow-sm ring-1 ring-slate-200/60 flex flex-col xl:flex-row gap-3 xl:items-end justify-between">
                     <div class="flex flex-wrap gap-3">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Mode Cetak</label>
                             <select id="print-mode" onchange="renderPrintPreview()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-600">
                                 <option value="rekap">Daftar Rekapitulasi Buku Induk</option>
                                 <option value="single">Lembar Buku Induk (Per Siswa)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Ukuran Kertas</label>
+                            <select id="print-paper" onchange="renderPrintPreview()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                <option value="A4">A4 (210 × 297 mm)</option>
+                                <option value="F4">F4 / Folio (215 × 330 mm)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Orientasi</label>
+                            <select id="print-orientation" onchange="renderPrintPreview()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                <option value="portrait">Portrait (Tegak)</option>
+                                <option value="landscape">Landscape (Mendatar)</option>
                             </select>
                         </div>
                         <div id="print-kelas-wrap">
@@ -471,90 +534,13 @@
                             <select id="print-student-id" onchange="renderPrintPreview()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-600 max-w-xs"></select>
                         </div>
                     </div>
-                    <button onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-700 to-sky-600 text-white text-sm font-bold hover:from-blue-800 hover:to-sky-700 shadow-md shadow-blue-700/25 cursor-pointer">
+                    <button onclick="executePrint()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-700 to-sky-600 text-white text-sm font-bold hover:from-blue-800 hover:to-sky-700 shadow-md shadow-blue-700/25 cursor-pointer shrink-0">
                         <i class="fa-solid fa-print mr-1.5"></i> Cetak / Simpan PDF
                     </button>
                 </div>
 
-                <div id="print-area" class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm text-slate-900"></div>
-            </section>
-
-            <!-- PANEL 6: EKSPOR, PROFIL SD & AKUN LOGIN -->
-            <section id="tab-export" class="tab-panel space-y-6">
-                <div class="glass-card p-6 rounded-3xl border border-white shadow-sm ring-1 ring-slate-200/60 space-y-5">
-                    <h3 class="text-base font-extrabold text-slate-900">Profil Sekolah Dasar</h3>
-
-                    <!-- Upload Logo Sekolah -->
-                    <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                        <div id="profile-logo-preview" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-sky-500 flex items-center justify-center overflow-hidden shrink-0 shadow-sm text-white">
-                            <i class="fa-solid fa-graduation-cap text-2xl"></i>
-                        </div>
-                        <div class="space-y-1.5">
-                            <div class="text-xs font-bold text-slate-700">Logo Sekolah (Opsional)</div>
-                            <div class="flex flex-wrap gap-2">
-                                <label class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">
-                                    <i class="fa-solid fa-upload mr-1 text-blue-600"></i> Pilih Gambar Logo
-                                    <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="hidden">
-                                </label>
-                                <button type="button" onclick="removeLogo()" class="px-3.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-100 cursor-pointer">
-                                    Hapus Logo
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Sekolah</label>
-                            <input id="p-nama" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">NPSN</label>
-                            <input id="p-npsn" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
-                        </div>
-                        <div class="md:col-span-2">
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Alamat Sekolah</label>
-                            <input id="p-alamat" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Kepala Sekolah</label>
-                            <input id="p-kepsek" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">NIP Kepala Sekolah</label>
-                            <input id="p-nip" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
-                        </div>
-                    </div>
-
-                    <div class="flex flex-wrap gap-2.5 pt-2">
-                        <button onclick="saveProfile()" class="px-5 py-2.5 rounded-xl bg-blue-700 text-white text-sm font-semibold hover:bg-blue-800 cursor-pointer">
-                            <i class="fa-solid fa-save mr-1.5"></i> Simpan Profil SD
-                        </button>
-                        <button onclick="exportToExcel()" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 cursor-pointer">
-                            <i class="fa-solid fa-file-excel mr-1.5 text-sky-400"></i> Ekspor Excel (.xlsx)
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Keamanan Akun Login -->
-                <div class="glass-card p-6 rounded-3xl border border-white shadow-sm ring-1 ring-slate-200/60 space-y-4">
-                    <div>
-                        <h3 class="text-base font-extrabold text-slate-900">Keamanan Akun Login</h3>
-                        <p class="text-xs text-slate-500 mt-0.5">Ubah username dan password untuk membatasi akses aplikasi di perangkat ini.</p>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Username Baru</label>
-                            <input id="a-username" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Password Baru</label>
-                            <input id="a-password" type="password" placeholder="Masukkan password baru" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
-                        </div>
-                    </div>
-                    <button onclick="saveAuthSettings()" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 cursor-pointer">
-                        <i class="fa-solid fa-shield-halved mr-1.5 text-sky-400"></i> Simpan Akun Login
-                    </button>
+                <div id="print-scroll-wrap" class="overflow-x-auto pb-2">
+                    <div id="print-area" class="bg-white p-8 sm:p-10 rounded-3xl border border-slate-200 shadow-sm text-slate-900"></div>
                 </div>
             </section>
         </main>
@@ -565,7 +551,7 @@
 
     <script>
         // ===== DATA & KONFIGURASI DEFAULT =====
-        const defaultAuth = { username: 'bayuprabowo10', password: '@Irasrinuryanti10' };
+        const defaultAuth = { username: 'admin', password: 'sdn123' };
         let authConfig = JSON.parse(localStorage.getItem('sd_auth')) || { ...defaultAuth };
 
         const defaultProfile = {
@@ -1079,18 +1065,39 @@
             switchTab('print');
         }
 
+        function applyPrintPageStyle() {
+            const paper = document.getElementById('print-paper')?.value || 'A4';
+            const orient = document.getElementById('print-orientation')?.value || 'portrait';
+            const dynStyle = document.getElementById('dynamic-print-page');
+            const isF4 = paper === 'F4';
+            const w = isF4 ? (orient === 'landscape' ? '330mm' : '215mm') : (orient === 'landscape' ? '297mm' : '210mm');
+            const h = isF4 ? (orient === 'landscape' ? '215mm' : '330mm') : (orient === 'landscape' ? '210mm' : '297mm');
+            if (dynStyle) {
+                dynStyle.textContent = `@media print { @page { size: ${w} ${h}; margin: 0; } }`;
+            }
+        }
+
+        function executePrint() {
+            applyPrintPageStyle();
+            window.print();
+        }
+
         function renderPrintPreview() {
+            applyPrintPageStyle();
             const mode = document.getElementById('print-mode').value;
             const kelasWrap = document.getElementById('print-kelas-wrap');
             const studentWrap = document.getElementById('print-student-wrap');
             const area = document.getElementById('print-area');
 
-            const logoHTML = profile.logo ? `<img src="${profile.logo}" class="w-16 h-16 object-contain mx-auto mb-2">` : '';
+            const logoHTML = profile.logo ? `<img src="${profile.logo}" class="kop-surat-logo" alt="Logo Sekolah">` : '';
             const kopHTML = `
-                <div class="text-center border-b-2 border-slate-900 pb-3 mb-5">
+                <div class="kop-surat-dinas">
                     ${logoHTML}
-                    <h2 class="text-lg font-extrabold uppercase tracking-wide">${escapeHTML(profile.nama)}</h2>
-                    <p class="text-xs text-slate-600">NPSN: ${escapeHTML(profile.npsn || '-')} • ${escapeHTML(profile.alamat || '-')}</p>
+                    <div class="text-center px-16">
+                        <h2 class="text-lg font-bold uppercase tracking-wider leading-tight">${escapeHTML(profile.nama)}</h2>
+                        <p class="text-[11px] leading-snug mt-0.5">NPSN: ${escapeHTML(profile.npsn || '-')}</p>
+                        <p class="text-[11px] leading-snug">${escapeHTML(profile.alamat || '-')}</p>
+                    </div>
                 </div>
             `;
 
@@ -1105,43 +1112,46 @@
 
                 area.innerHTML = `
                     ${kopHTML}
-                    <h3 class="text-center text-sm font-bold uppercase mb-3">DAFTAR REKAPITULASI BUKU INDUK PESERTA DIDIK — ${titleKelas}</h3>
+                    <div class="text-center mb-4">
+                        <h3 class="text-sm font-bold uppercase underline tracking-wide">DAFTAR REKAPITULASI BUKU INDUK PESERTA DIDIK</h3>
+                        <p class="text-xs font-bold uppercase mt-0.5">${titleKelas}</p>
+                    </div>
                     <table class="w-full border-collapse text-xs">
                         <thead>
                             <tr class="bg-slate-100">
-                                <th class="border border-slate-400 px-2 py-1.5 w-10 text-center">No</th>
-                                <th class="border border-slate-400 px-2 py-1.5 text-center">NIS</th>
-                                <th class="border border-slate-400 px-2 py-1.5 text-center">NISN</th>
-                                <th class="border border-slate-400 px-2 py-1.5 text-left">Nama Lengkap</th>
-                                <th class="border border-slate-400 px-2 py-1.5 text-center w-12">L/P</th>
-                                <th class="border border-slate-400 px-2 py-1.5 text-center w-14">Kelas</th>
-                                <th class="border border-slate-400 px-2 py-1.5 text-center w-16">Status</th>
+                                <th class="border border-slate-900 px-2 py-2 w-10 text-center">No</th>
+                                <th class="border border-slate-900 px-2 py-2 text-center w-20">NIS</th>
+                                <th class="border border-slate-900 px-2 py-2 text-center w-28">NISN</th>
+                                <th class="border border-slate-900 px-2.5 py-2 text-left">Nama Lengkap</th>
+                                <th class="border border-slate-900 px-2 py-2 text-center w-12">L/P</th>
+                                <th class="border border-slate-900 px-2 py-2 text-center w-14">Kelas</th>
+                                <th class="border border-slate-900 px-2 py-2 text-center w-16">Status</th>
                             </tr>
                         </thead>
                         <tbody>
                             ${list.map((s, i) => `
                                 <tr>
-                                    <td class="border border-slate-400 px-2 py-1.5 text-center">${i + 1}</td>
-                                    <td class="border border-slate-400 px-2 py-1.5 text-center">${escapeHTML(s.nis)}</td>
-                                    <td class="border border-slate-400 px-2 py-1.5 text-center">${escapeHTML(s.nisn || '-')}</td>
-                                    <td class="border border-slate-400 px-2 py-1.5">${escapeHTML(s.nama)}</td>
-                                    <td class="border border-slate-400 px-2 py-1.5 text-center">${escapeHTML(s.jk)}</td>
-                                    <td class="border border-slate-400 px-2 py-1.5 text-center">${escapeHTML(normalizeKelas(s.kelas))}</td>
-                                    <td class="border border-slate-400 px-2 py-1.5 text-center">${escapeHTML(s.status)}</td>
+                                    <td class="border border-slate-900 px-2 py-1.5 text-center">${i + 1}</td>
+                                    <td class="border border-slate-900 px-2 py-1.5 text-center">${escapeHTML(s.nis)}</td>
+                                    <td class="border border-slate-900 px-2 py-1.5 text-center">${escapeHTML(s.nisn || '-')}</td>
+                                    <td class="border border-slate-900 px-2.5 py-1.5">${escapeHTML(s.nama)}</td>
+                                    <td class="border border-slate-900 px-2 py-1.5 text-center">${escapeHTML(s.jk)}</td>
+                                    <td class="border border-slate-900 px-2 py-1.5 text-center">${escapeHTML(normalizeKelas(s.kelas))}</td>
+                                    <td class="border border-slate-900 px-2 py-1.5 text-center">${escapeHTML(s.status)}</td>
                                 </tr>
                             `).join('')}
                         </tbody>
                     </table>
-                    <div class="mt-4 flex justify-between items-start text-xs">
-                        <div>
-                            <p>Jumlah Laki-laki (L): <strong>${lCount}</strong></p>
-                            <p>Jumlah Perempuan (P): <strong>${pCount}</strong></p>
-                            <p>Total Peserta Didik: <strong>${list.length}</strong></p>
+                    <div class="print-sign-block mt-6 flex justify-between items-start text-xs leading-relaxed">
+                        <div class="pt-1">
+                            <p>Jumlah Laki-laki (L)&nbsp;&nbsp;: <strong>${lCount}</strong> orang</p>
+                            <p>Jumlah Perempuan (P)&nbsp;: <strong>${pCount}</strong> orang</p>
+                            <p class="mt-0.5 border-t border-slate-400 pt-0.5">Total Peserta Didik&nbsp;&nbsp;&nbsp;&nbsp;: <strong>${list.length}</strong> orang</p>
                         </div>
-                        <div class="text-center">
+                        <div class="text-left min-w-[200px]">
                             <p>Mengetahui,</p>
                             <p>Kepala Sekolah</p>
-                            <div class="h-14"></div>
+                            <div class="h-16"></div>
                             <p class="font-bold underline">${escapeHTML(profile.kepsek || '-')}</p>
                             <p>NIP. ${escapeHTML(profile.nip || '-')}</p>
                         </div>
@@ -1158,26 +1168,28 @@
                 }
                 area.innerHTML = `
                     ${kopHTML}
-                    <h3 class="text-center text-sm font-bold uppercase mb-5">LEMBAR BUKU INDUK PESERTA DIDIK</h3>
+                    <div class="text-center mb-5">
+                        <h3 class="text-sm font-bold uppercase underline tracking-wide">LEMBAR BUKU INDUK PESERTA DIDIK</h3>
+                    </div>
                     <table class="w-full text-xs border-collapse">
                         <tbody>
-                            <tr><td class="border border-slate-300 px-3 py-2 font-semibold w-1/3">NIS / NIPD</td><td class="border border-slate-300 px-3 py-2">${escapeHTML(s.nis)}</td></tr>
-                            <tr><td class="border border-slate-300 px-3 py-2 font-semibold">NISN</td><td class="border border-slate-300 px-3 py-2">${escapeHTML(s.nisn || '-')}</td></tr>
-                            <tr><td class="border border-slate-300 px-3 py-2 font-semibold">NIK</td><td class="border border-slate-300 px-3 py-2">${escapeHTML(s.nik || '-')}</td></tr>
-                            <tr><td class="border border-slate-300 px-3 py-2 font-semibold">Nama Lengkap</td><td class="border border-slate-300 px-3 py-2 font-bold">${escapeHTML(s.nama)}</td></tr>
-                            <tr><td class="border border-slate-300 px-3 py-2 font-semibold">Jenis Kelamin</td><td class="border border-slate-300 px-3 py-2">${s.jk === 'L' ? 'Laki-laki' : 'Perempuan'}</td></tr>
-                            <tr><td class="border border-slate-300 px-3 py-2 font-semibold">Kelas</td><td class="border border-slate-300 px-3 py-2">Kelas ${escapeHTML(normalizeKelas(s.kelas))}</td></tr>
-                            <tr><td class="border border-slate-300 px-3 py-2 font-semibold">Tempat, Tanggal Lahir</td><td class="border border-slate-300 px-3 py-2">${escapeHTML(s.tmpLahir || '-')}, ${escapeHTML(s.tglLahir || '-')}</td></tr>
-                            <tr><td class="border border-slate-300 px-3 py-2 font-semibold">Agama</td><td class="border border-slate-300 px-3 py-2">${escapeHTML(s.agama || '-')}</td></tr>
-                            <tr><td class="border border-slate-300 px-3 py-2 font-semibold">Nama Ayah</td><td class="border border-slate-300 px-3 py-2">${escapeHTML(s.ayah || '-')}</td></tr>
-                            <tr><td class="border border-slate-300 px-3 py-2 font-semibold">Nama Ibu</td><td class="border border-slate-300 px-3 py-2">${escapeHTML(s.ibu || '-')}</td></tr>
-                            <tr><td class="border border-slate-300 px-3 py-2 font-semibold">Alamat</td><td class="border border-slate-300 px-3 py-2">${escapeHTML(s.alamat || '-')}</td></tr>
-                            <tr><td class="border border-slate-300 px-3 py-2 font-semibold">No. HP Orang Tua</td><td class="border border-slate-300 px-3 py-2">${escapeHTML(s.hp || '-')}</td></tr>
-                            <tr><td class="border border-slate-300 px-3 py-2 font-semibold">Status</td><td class="border border-slate-300 px-3 py-2">${escapeHTML(s.status)}</td></tr>
+                            <tr><td class="border border-slate-900 px-3 py-2 font-bold w-1/3">NIS / NIPD</td><td class="border border-slate-900 px-3 py-2">${escapeHTML(s.nis)}</td></tr>
+                            <tr><td class="border border-slate-900 px-3 py-2 font-bold">NISN</td><td class="border border-slate-900 px-3 py-2">${escapeHTML(s.nisn || '-')}</td></tr>
+                            <tr><td class="border border-slate-900 px-3 py-2 font-bold">NIK</td><td class="border border-slate-900 px-3 py-2">${escapeHTML(s.nik || '-')}</td></tr>
+                            <tr><td class="border border-slate-900 px-3 py-2 font-bold">Nama Lengkap</td><td class="border border-slate-900 px-3 py-2 font-bold uppercase">${escapeHTML(s.nama)}</td></tr>
+                            <tr><td class="border border-slate-900 px-3 py-2 font-bold">Jenis Kelamin</td><td class="border border-slate-900 px-3 py-2">${s.jk === 'L' ? 'Laki-laki' : 'Perempuan'}</td></tr>
+                            <tr><td class="border border-slate-900 px-3 py-2 font-bold">Kelas</td><td class="border border-slate-900 px-3 py-2">Kelas ${escapeHTML(normalizeKelas(s.kelas))}</td></tr>
+                            <tr><td class="border border-slate-900 px-3 py-2 font-bold">Tempat, Tanggal Lahir</td><td class="border border-slate-900 px-3 py-2">${escapeHTML(s.tmpLahir || '-')}, ${escapeHTML(s.tglLahir || '-')}</td></tr>
+                            <tr><td class="border border-slate-900 px-3 py-2 font-bold">Agama</td><td class="border border-slate-900 px-3 py-2">${escapeHTML(s.agama || '-')}</td></tr>
+                            <tr><td class="border border-slate-900 px-3 py-2 font-bold">Nama Ayah</td><td class="border border-slate-900 px-3 py-2">${escapeHTML(s.ayah || '-')}</td></tr>
+                            <tr><td class="border border-slate-900 px-3 py-2 font-bold">Nama Ibu</td><td class="border border-slate-900 px-3 py-2">${escapeHTML(s.ibu || '-')}</td></tr>
+                            <tr><td class="border border-slate-900 px-3 py-2 font-bold">Alamat</td><td class="border border-slate-900 px-3 py-2">${escapeHTML(s.alamat || '-')}</td></tr>
+                            <tr><td class="border border-slate-900 px-3 py-2 font-bold">No. HP Orang Tua</td><td class="border border-slate-900 px-3 py-2">${escapeHTML(s.hp || '-')}</td></tr>
+                            <tr><td class="border border-slate-900 px-3 py-2 font-bold">Status</td><td class="border border-slate-900 px-3 py-2">${escapeHTML(s.status)}</td></tr>
                         </tbody>
                     </table>
-                    <div class="mt-8 flex justify-end text-xs">
-                        <div class="text-center">
+                    <div class="print-sign-block mt-10 flex justify-end text-xs leading-relaxed">
+                        <div class="text-left min-w-[200px]">
                             <p>Mengetahui,</p>
                             <p>Kepala Sekolah</p>
                             <div class="h-16"></div>
